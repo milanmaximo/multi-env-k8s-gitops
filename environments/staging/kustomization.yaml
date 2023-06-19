@@ -6,6 +6,7 @@ namespace: staging
 resources:
   - ../../apps/guestbook
   - ../../apps/nginx
+  - ../../apps/redis
 
 namePrefix: staging-
 

@@ -6,6 +6,7 @@ namespace: dev
 resources:
   - ../../apps/guestbook
   - ../../apps/nginx
+  - ../../apps/redis
 
 namePrefix: dev-
 

@@ -6,6 +6,7 @@ namespace: production
 resources:
   - ../../apps/guestbook
   - ../../apps/nginx
+  - ../../apps/redis
 
 namePrefix: prod-
 
