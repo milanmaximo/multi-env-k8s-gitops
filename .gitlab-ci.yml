@@ -1,0 +1,61 @@
+stages:
+  - validate
+  - test
+
+variables:
+  KUBERNETES_VERSION: "1.27"
+
+# Validate YAML syntax
+validate:yaml:
+  stage: validate
+  image: alpine:3.18
+  before_script:
+    - apk add --no-cache yamllint
+  script:
+    - echo "Validating YAML files..."
+    - yamllint argocd/ apps/ environments/
+  only:
+    - branches
+    - merge_requests
+
+# Validate ArgoCD manifests
+validate:argocd:
+  stage: validate
+  image: argoproj/argocd:v2.7.6
+  script:
+    - echo "Validating ArgoCD application manifests..."
+    - argocd app validate argocd/root-app.yaml
+    - argocd app validate argocd/apps/dev.yaml
+    - argocd app validate argocd/apps/staging.yaml
+    - argocd app validate argocd/apps/prod.yaml
+  allow_failure: true
+  only:
+    - branches
+    - merge_requests
+
+# Test Kustomize builds
+test:kustomize:
+  stage: test
+  image: k8s.gcr.io/kustomize/kustomize:v5.1.0
+  script:
+    - echo "Testing Kustomize builds..."
+    - kustomize build environments/dev > /dev/null && echo "✓ dev build OK"
+    - kustomize build environments/staging > /dev/null && echo "✓ staging build OK"
+    - kustomize build environments/prod > /dev/null && echo "✓ prod build OK"
+  only:
+    - branches
+    - merge_requests
+
+# Dry-run kubectl apply
+test:kubectl:
+  stage: test
+  image: bitnami/kubectl:${KUBERNETES_VERSION}
+  script:
+    - echo "Testing kubectl apply (dry-run)..."
+    - kubectl apply -k environments/dev --dry-run=client
+    - kubectl apply -k environments/staging --dry-run=client
+    - kubectl apply -k environments/prod --dry-run=client
+    - echo "✓ All manifests are valid"
+  only:
+    - branches
+    - merge_requests
