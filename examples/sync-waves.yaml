@@ -1,0 +1,78 @@
+# Example: Using Sync Waves for Ordered Deployment
+# Sync waves control the order in which resources are applied
+# Lower wave numbers are applied first
+
+---
+# Wave 0: Create namespace first
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: myapp
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+
+---
+# Wave 1: Create secrets and configmaps
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: myapp
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+type: Opaque
+data:
+  username: YWRtaW4=
+  password: cGFzc3dvcmQ=
+
+---
+# Wave 2: Deploy database
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: database
+  namespace: myapp
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: database
+  template:
+    metadata:
+      labels:
+        app: database
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          envFrom:
+            - secretRef:
+                name: db-credentials
+
+---
+# Wave 3: Deploy application (depends on database)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: application
+  namespace: myapp
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: application
+  template:
+    metadata:
+      labels:
+        app: application
+    spec:
+      containers:
+        - name: app
+          image: myapp:latest
+          env:
+            - name: DB_HOST
+              value: database

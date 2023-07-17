@@ -1,0 +1,47 @@
+# Example: Custom Health Check for CronJob
+# By default, ArgoCD doesn't have health checks for CronJobs
+# This configures a custom health assessment
+
+# Add this to argocd-cm ConfigMap:
+#
+# apiVersion: v1
+# kind: ConfigMap
+# metadata:
+#   name: argocd-cm
+#   namespace: argocd
+# data:
+#   resource.customizations: |
+#     batch/CronJob:
+#       health.lua: |
+#         hs = {}
+#         if obj.spec.suspend == true then
+#           hs.status = "Suspended"
+#           hs.message = "CronJob is suspended"
+#         else
+#           hs.status = "Healthy"
+#           hs.message = "CronJob is active"
+#         end
+#         return hs
+
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-job
+  namespace: default
+spec:
+  schedule: "0 2 * * *"  # Run daily at 2 AM
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: backup
+              image: backup-tool:latest
+              args:
+                - backup
+                - --target
+                - s3://my-backups/
+          restartPolicy: OnFailure
