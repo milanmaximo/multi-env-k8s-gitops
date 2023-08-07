@@ -111,6 +111,10 @@ Visit: https://localhost:8080
 
 - [Deployment Guide](docs/deployment.md) - Installation and usage
 - [ArgoCD Concepts](docs/argocd-concepts.md) - Architecture and patterns
+- [Monitoring Guide](docs/monitoring.md) - Metrics, alerts, and dashboards
+- [Best Practices](docs/best-practices.md) - GitOps guidelines
+- [Troubleshooting](docs/troubleshooting.md) - Common issues and solutions
+- [Contributing](CONTRIBUTING.md) - Development workflow
 
 ## GitOps Workflow
 
